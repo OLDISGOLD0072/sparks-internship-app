@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -26,32 +26,21 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Extract project
         run: |
           unzip -o SparksToIdeasInternship-Android-Project.zip -d project
 
-      - name: Fix Android audio filename
+      - name: Fix audio resource filename
         run: |
           RAW="project/SparksToIdeasInternship/app/src/main/res/raw"
-          mkdir -p "$RAW"
-
-          BAD="$RAW/9433225_woman-moan­ing_by_alfom_preview.mp3"
-
-          if [ -f "$BAD" ]; then
-            mv "$BAD" "$RAW/startup_audio.mp3"
-          fi
-
-          find "$RAW" -maxdepth 1 -type f | while read -r FILE; do
-            NAME=$(basename "$FILE")
-            BASE="${NAME%.*}"
-            EXT="${NAME##*.}"
-
-            if ! echo "$BASE" | grep -Eq '^[a-z][a-z0-9_]*$'; then
-              if [ ! -f "$RAW/startup_audio.mp3" ]; then
-                mv "$FILE" "$RAW/startup_audio.mp3"
-              fi
-            fi
-          done
+          echo "Checking audio files..."
+          find "$RAW" -maxdepth 1 -type f -print
+          find "$RAW" -maxdepth 1 -type f -name '9433225*' -exec sh -c '
+            for f do
+              mv "$f" "$(dirname "$f")/startup_audio.mp3"
+            done
+          ' sh {} +
+          echo "Audio filename fix completed."
 
       - name: Build APK
         run: |
