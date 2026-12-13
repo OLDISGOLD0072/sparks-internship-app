@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,26 +26,40 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
+      - name: Extract Android project
         run: |
           unzip -o SparksToIdeasInternship-Android-Project.zip -d project
 
       - name: Fix audio resource filename
         run: |
           RAW="project/SparksToIdeasInternship/app/src/main/res/raw"
+
           echo "Checking audio files..."
           find "$RAW" -maxdepth 1 -type f -print
+
           find "$RAW" -maxdepth 1 -type f -name '9433225*' -exec sh -c '
             for f do
               mv "$f" "$(dirname "$f")/startup_audio.mp3"
             done
           ' sh {} +
-          echo "Audio filename fix completed."
+
+          echo "Audio filename fixed."
+
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          cat > /tmp/align.gradle <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  sourceCompatibility = '17'
+                  targetCompatibility = '17'
+              }
+          }
+          EOF
 
       - name: Build APK
         run: |
           cd project/SparksToIdeasInternship
-          gradle assembleDebug
+          gradle -I /tmp/align.gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
